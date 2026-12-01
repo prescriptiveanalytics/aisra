@@ -1,5 +1,8 @@
 <script lang="ts">
     import ConfigField from "$lib/components/ConfigField.svelte";
+    import Dialog from "$lib/components/Dialog.svelte";
+    import Formula from "$lib/components/Formula.svelte";
+    import Icon from "$lib/components/Icon.svelte";
     import {
         generatorState,
         getConfig,
@@ -9,17 +12,19 @@
         start,
     } from "$lib/dataGenerator.svelte";
     import {
-        COMMON_SERIES_FIELDS,
+        EXPRESSION_KEY,
         GENERATOR_SECTIONS,
-        SERIES_TYPE_FIELDS,
         SERIES_TYPE_LABELS,
         SERIES_TYPES,
         createSeries,
+        groupSeriesFields,
         isStreamingType,
         type DataGeneratorConfig,
         type SeriesConfig,
         type SeriesType,
     } from "$lib/types/dataGenerator";
+    import { splitVariableName } from "$lib/utils/parseExpression";
+    import { penClass, penColor } from "$lib/utils/series";
 
     const { isOpen, close }: { isOpen: boolean; close: () => void } = $props();
 
@@ -28,6 +33,9 @@
     let jsonText = $state("");
     let error = $state<string | null>(null);
     let busy = $state(false);
+
+    /** Which page the right pane shows: the generator, or the series with this key. */
+    let page = $state<"generator" | number>("generator");
 
     // Stable keys for series, so local input state survives adding and removing series.
     const seriesKeys = new WeakMap<SeriesConfig, number>();
@@ -45,6 +53,28 @@
     const running = $derived(generatorState.status?.status === "running");
     const streaming = $derived(isStreamingType(config?.generator.type ?? null));
 
+    const seriesList = $derived(config?.series ?? []);
+
+    const selectedIndex = $derived(
+        page === "generator" ? -1 : seriesList.findIndex((series) => seriesKey(series) === page),
+    );
+    const selected = $derived(selectedIndex >= 0 ? seriesList[selectedIndex] : null);
+
+    const selectedGroups = $derived(selected ? groupSeriesFields(selected.seriesType) : []);
+
+    const hasExpression = $derived(selected !== null && EXPRESSION_KEY in selected);
+
+    const selectedLabel = $derived(
+        splitVariableName(typeof selected?.id === "string" ? selected.id : ""),
+    );
+
+    /** The noise the generator adds on top of the expression, written next to the preview. */
+    const noise = $derived(
+        typeof selected?.stdDev === "number" && selected.stdDev !== 0
+            ? { mean: typeof selected.mean === "number" ? selected.mean : 0, sd: selected.stdDev }
+            : null,
+    );
+
     $effect(() => {
         void load(getConfig);
     });
@@ -58,6 +88,7 @@
             config = result.value;
             jsonText = JSON.stringify(result.value, null, 4);
             error = null;
+            page = "generator";
         } else {
             error = result.error;
         }
@@ -91,6 +122,7 @@
                 return;
             }
             config = parsed;
+            page = "generator";
         }
 
         mode = next;
@@ -140,220 +172,256 @@
         series.id = `s${config.series.length + 1}`;
         series.rank = config.series.length + 1;
         config.series.push(series);
+        page = seriesKey(config.series[config.series.length - 1]);
     }
 
-    function changeSeriesType(index: number, type: SeriesType): void {
-        if (config) {
-            config.series[index] = createSeries(type, config.series[index]);
+    function removeSeries(): void {
+        if (config && selectedIndex >= 0) {
+            config.series.splice(selectedIndex, 1);
+            page = "generator";
         }
     }
 
-    const buttonClass =
-        "cursor-pointer rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
-    const secondaryButtonClass = `${buttonClass} border border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700`;
+    function setExpression(expression: string): void {
+        if (config && selectedIndex >= 0) {
+            config.series[selectedIndex][EXPRESSION_KEY] = expression;
+        }
+    }
+
+    function changeSeriesType(type: SeriesType): void {
+        if (config && selectedIndex >= 0) {
+            config.series[selectedIndex] = createSeries(type, config.series[selectedIndex]);
+            page = seriesKey(config.series[selectedIndex]);
+        }
+    }
 </script>
 
-{#if isOpen}
-    <div role="dialog" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-        <div
-            class="relative z-50 flex max-h-full w-full max-w-5xl flex-col rounded-xl bg-white shadow-2xl dark:bg-gray-800"
-        >
-            <div
-                class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 p-6 dark:border-gray-700"
-            >
-                <h2 class="text-2xl font-semibold text-gray-800 dark:text-gray-100">
-                    Data Stream Generation
-                </h2>
-                <div class="flex items-center gap-2">
-                    <div
-                        class="flex rounded-lg border border-gray-300 p-0.5 text-sm dark:border-gray-600"
-                    >
-                        {#each ["form", "json"] as const as m (m)}
-                            <button
-                                type="button"
-                                onclick={() => switchMode(m)}
-                                class="cursor-pointer rounded-md px-3 py-1 {mode === m
-                                    ? 'bg-blue-600 text-white'
-                                    : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'}"
-                            >
-                                {m === "form" ? "Form" : "JSON"}
-                            </button>
-                        {/each}
-                    </div>
-                    <button
-                        onclick={() => close()}
-                        class="cursor-pointer rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                        aria-label="Close modal"
-                    >
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12"
-                            />
-                        </svg>
-                    </button>
-                </div>
+<Dialog {isOpen} {close} labelledBy="configure-title" class="h-210 max-h-full max-w-225">
+    <div class="flex items-center justify-between gap-4 border-b border-rule px-6 py-5">
+        <h2 id="configure-title" class="dialog-title">Configure the stream</h2>
+        <div class="flex items-center gap-2.5">
+            <div class="seg" role="group" aria-label="Editor">
+                <button
+                    type="button"
+                    aria-pressed={mode === "form"}
+                    onclick={() => switchMode("form")}
+                >
+                    Form
+                </button>
+                <button
+                    type="button"
+                    aria-pressed={mode === "json"}
+                    onclick={() => switchMode("json")}
+                >
+                    JSON
+                </button>
             </div>
+            <button type="button" class="icon" onclick={close} aria-label="Close">
+                <Icon name="close" size={16} />
+            </button>
+        </div>
+    </div>
 
-            <div class="flex-1 overflow-y-auto p-6">
-                {#if config === null}
-                    <p class="text-gray-600 dark:text-gray-400">
-                        {busy ? "Loading configuration…" : "No configuration available."}
-                    </p>
-                {:else if mode === "json"}
-                    <textarea
-                        bind:value={jsonText}
-                        spellcheck="false"
-                        aria-label="Configuration JSON"
-                        class="h-[60vh] w-full rounded-md border border-gray-300 bg-gray-50 p-3 font-mono text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
-                    ></textarea>
-                {:else}
-                    <div class="flex flex-col gap-6">
-                        {#each GENERATOR_SECTIONS as section (section.title)}
-                            {#if section.streaming === undefined || section.streaming === streaming}
-                                <fieldset
-                                    class="rounded-lg border border-gray-200 p-4 dark:border-gray-700"
-                                >
-                                    <legend
-                                        class="px-1 font-semibold text-gray-700 dark:text-gray-200"
-                                    >
-                                        Generator – {section.title}
-                                    </legend>
-                                    <div
-                                        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                                    >
-                                        {#each section.fields as field (field.key)}
-                                            <ConfigField
-                                                {field}
-                                                idPrefix="generator"
-                                                bind:value={config.generator[field.key]}
-                                            />
-                                        {/each}
-                                    </div>
-                                </fieldset>
-                            {/if}
-                        {/each}
+    {#if config === null}
+        <div class="flex-1 p-6 text-ink-2">
+            {busy ? "Loading the configuration…" : (error ?? "No configuration available.")}
+        </div>
+    {:else if mode === "json"}
+        <div class="min-h-0 flex-1 p-6">
+            <textarea
+                bind:value={jsonText}
+                spellcheck="false"
+                aria-label="Configuration JSON"
+                class="size-full resize-none rounded-md border border-border bg-paper p-3 font-mono text-sm text-ink"
+            ></textarea>
+        </div>
+    {:else}
+        <div class="grid min-h-0 flex-1 grid-cols-[200px_minmax(0,1fr)]">
+            <nav
+                class="nav flex flex-col gap-0.5 overflow-y-auto border-r border-rule bg-paper px-3 py-4"
+                aria-label="Sections"
+            >
+                <button
+                    type="button"
+                    aria-current={page === "generator"}
+                    onclick={() => (page = "generator")}
+                >
+                    Generator
+                </button>
 
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-200">
-                                Series
-                            </h3>
-                            <button
-                                type="button"
-                                onclick={addSeries}
-                                class="{buttonClass} bg-green-600 text-white hover:bg-green-700"
-                            >
-                                Add Series
-                            </button>
-                        </div>
+                <div class="px-3 pt-3.5 pb-1.5 text-xs text-ink-2">Series</div>
 
-                        {#if !streaming}
-                            <p class="text-sm text-amber-700 dark:text-amber-400">
-                                File generation types write to a file inside the generator
-                                container. No data reaches AIsra.
-                            </p>
+                {#each seriesList as series, index (seriesKey(series))}
+                    {@const label = splitVariableName(
+                        typeof series.id === "string" ? series.id : "",
+                    )}
+                    <button
+                        type="button"
+                        aria-current={page === seriesKey(series)}
+                        onclick={() => (page = seriesKey(series))}
+                    >
+                        <span class="m w-6 flex-none text-lg" style:color={penColor(index)}>
+                            <i>{label.base}</i>{#if label.subscript}<sub>{label.subscript}</sub
+                                >{/if}
+                        </span>
+                        <span class="m truncate">
+                            {typeof series[EXPRESSION_KEY] === "string"
+                                ? series[EXPRESSION_KEY]
+                                : series.seriesType}
+                        </span>
+                    </button>
+                {/each}
+
+                <button type="button" class="btn quiet mt-2 justify-start" onclick={addSeries}>
+                    <Icon name="plus" size={14} />
+                    Add series
+                </button>
+            </nav>
+
+            <div class="min-h-0 overflow-y-auto px-7 pt-5 pb-2">
+                {#if page === "generator"}
+                    {#if !streaming}
+                        <p class="mt-0 mb-2 text-sm text-alert">
+                            File generation types write to a file inside the generator container. No
+                            data reaches AIsra.
+                        </p>
+                    {/if}
+                    {#each GENERATOR_SECTIONS as section (section.title)}
+                        {#if section.streaming === undefined || section.streaming === streaming}
+                            <div class="grp">
+                                <h3>{section.title}</h3>
+                                {#each section.fields as field (field.key)}
+                                    <ConfigField
+                                        {field}
+                                        idPrefix="generator"
+                                        bind:value={config.generator[field.key]}
+                                    />
+                                {/each}
+                            </div>
                         {/if}
+                    {/each}
+                {:else if selected !== null}
+                    {#if hasExpression}
+                        <div class="pb-4.5">
+                            <div class="f">
+                                <label for="series-expression">Expression</label>
+                                <input
+                                    id="series-expression"
+                                    class="m h-11 text-lg"
+                                    value={typeof selected[EXPRESSION_KEY] === "string"
+                                        ? selected[EXPRESSION_KEY]
+                                        : ""}
+                                    onchange={(e) => setExpression(e.currentTarget.value)}
+                                />
+                            </div>
+                            <!-- The expression as it reads, with the noise the generator adds. -->
+                            <div class="m mt-2.5 text-[22px]">
+                                <span class={penClass(selectedIndex)}>
+                                    <i>{selectedLabel.base}</i>{#if selectedLabel.subscript}<sub
+                                            >{selectedLabel.subscript}</sub
+                                        >{/if}
+                                </span>
+                                =
+                                <Formula
+                                    expression={typeof selected[EXPRESSION_KEY] === "string"
+                                        ? selected[EXPRESSION_KEY]
+                                        : ""}
+                                />
+                                {#if noise}
+                                    + <i>&epsilon;</i>,
+                                    <span class="text-[17px] text-ink-2">
+                                        <i>&epsilon;</i> &#x223C; &#x1D4A9;({noise.mean},
+                                        <span class="num">{noise.sd}</span><sup>2</sup>)
+                                    </span>
+                                {/if}
+                            </div>
+                        </div>
+                    {/if}
 
-                        {#each config.series as series, index (seriesKey(series))}
-                            {@const prefix = `series-${seriesKey(series)}`}
-                            <fieldset
-                                class="rounded-lg border border-gray-200 p-4 dark:border-gray-700"
-                            >
-                                <legend class="px-1 font-semibold text-gray-700 dark:text-gray-200">
-                                    {series.id || `Series ${index + 1}`}
-                                </legend>
-                                <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
-                                    <div class="flex flex-col gap-1">
-                                        <label
-                                            for="{prefix}-type"
-                                            class="text-sm font-medium text-gray-700 dark:text-gray-300"
-                                        >
-                                            Series type
-                                        </label>
-                                        <select
-                                            id="{prefix}-type"
-                                            value={series.seriesType}
-                                            onchange={(e) =>
-                                                changeSeriesType(
-                                                    index,
-                                                    e.currentTarget.value as SeriesType,
-                                                )}
-                                            class="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
-                                        >
-                                            {#each SERIES_TYPES as type (type)}
-                                                <option value={type}
-                                                    >{SERIES_TYPE_LABELS[type]}</option
-                                                >
-                                            {/each}
-                                        </select>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onclick={() => config?.series.splice(index, 1)}
-                                        class="cursor-pointer rounded-lg bg-red-100 px-3 py-1 text-sm text-red-600 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
+                    {#each selectedGroups as group (group.title)}
+                        <div class="grp">
+                            <h3>{group.title}</h3>
+                            {#if group.title === "Signal"}
+                                <div class="f">
+                                    <label for="series-type">Type</label>
+                                    <select
+                                        id="series-type"
+                                        value={selected.seriesType}
+                                        onchange={(e) =>
+                                            changeSeriesType(e.currentTarget.value as SeriesType)}
                                     >
-                                        Remove
-                                    </button>
+                                        {#each SERIES_TYPES as type (type)}
+                                            <option value={type}>{SERIES_TYPE_LABELS[type]}</option>
+                                        {/each}
+                                    </select>
                                 </div>
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                    {#each [...COMMON_SERIES_FIELDS, ...(SERIES_TYPE_FIELDS[series.seriesType] ?? [])] as field (field.key)}
-                                        <ConfigField
-                                            {field}
-                                            idPrefix={prefix}
-                                            bind:value={config.series[index][field.key]}
-                                        />
-                                    {/each}
-                                </div>
-                            </fieldset>
-                        {/each}
+                            {/if}
+                            {#each group.fields as field (field.key)}
+                                <ConfigField
+                                    {field}
+                                    idPrefix="series-{page}"
+                                    bind:value={config.series[selectedIndex][field.key]}
+                                />
+                            {/each}
+                        </div>
+                    {/each}
+
+                    <div class="border-t border-rule pt-2 pb-5">
+                        <button type="button" class="btn warn pl-0" onclick={removeSeries}>
+                            Remove series
+                            <span class="m">
+                                <i>{selectedLabel.base}</i>{#if selectedLabel.subscript}<sub
+                                        >{selectedLabel.subscript}</sub
+                                    >{/if}
+                            </span>
+                        </button>
                     </div>
                 {/if}
             </div>
+        </div>
+    {/if}
 
-            <div
-                class="flex flex-col gap-3 border-t border-gray-200 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700"
+    <div
+        class="flex flex-wrap items-center justify-between gap-4 border-t border-rule bg-paper px-6 py-3.5"
+    >
+        <span class="min-w-0 text-[13px]">
+            {#if error}
+                <span class="text-alert">{error}</span>
+            {:else if running}
+                <span class="flex items-center gap-2 text-ink-2">
+                    <span class="size-2 flex-none rounded-full bg-live"></span>
+                    Streaming. Saved changes apply on restart.
+                </span>
+            {/if}
+        </span>
+        <div class="flex flex-wrap justify-end gap-2">
+            <button
+                type="button"
+                class="btn quiet"
+                disabled={busy}
+                onclick={async () => {
+                    mode = "form";
+                    await load(getDefaultConfig);
+                }}
             >
-                <div class="min-w-0 text-sm">
-                    {#if error}
-                        <p class="text-red-600 dark:text-red-400">{error}</p>
-                    {:else if running}
-                        <p class="text-gray-600 dark:text-gray-400">
-                            The stream is running. A saved configuration takes effect on restart.
-                        </p>
-                    {/if}
-                </div>
-                <div class="flex flex-wrap justify-end gap-2">
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onclick={async () => {
-                            mode = "form";
-                            await load(getDefaultConfig);
-                        }}
-                        class={secondaryButtonClass}
-                    >
-                        Reset to Default
-                    </button>
-                    <button
-                        type="button"
-                        disabled={busy || config === null}
-                        onclick={() => save()}
-                        class={secondaryButtonClass}
-                    >
-                        Save
-                    </button>
-                    <button
-                        type="button"
-                        disabled={busy || config === null}
-                        onclick={() => save(running ? "restart" : "start")}
-                        class="{buttonClass} bg-blue-600 text-white hover:bg-blue-700"
-                    >
-                        {running ? "Save & Restart" : "Save & Start"}
-                    </button>
-                </div>
-            </div>
+                Restore defaults
+            </button>
+            <button
+                type="button"
+                class="btn"
+                disabled={busy || config === null}
+                onclick={() => save()}
+            >
+                Save
+            </button>
+            <button
+                type="button"
+                class="btn solid"
+                disabled={busy || config === null}
+                onclick={() => save(running ? "restart" : "start")}
+            >
+                {running ? "Save and restart" : "Save and start"}
+            </button>
         </div>
     </div>
-{/if}
+</Dialog>

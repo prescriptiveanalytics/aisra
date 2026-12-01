@@ -1,7 +1,1060 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
-@custom-variant dark (&:is(.dark *));
+/* Layered, so the app's KaTeX rules in `components` override KaTeX's own styles. */
+@import "katex/dist/katex.min.css" layer(base);
 
-@theme {
-    --breakpoint-3xl: 150rem;
+/*
+    The theme is selected by `data-theme` on <html>, so no `dark:` variants are needed: components
+    use the colour roles below, which change value per theme but keep their meaning.
+*/
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Interface font. */
+@font-face {
+    font-family: "Instrument Sans";
+    font-style: normal;
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Instrument Sans";
+    font-style: normal;
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("/fonts/instrument-sans-latin-ext.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Instrument Sans";
+    font-style: italic;
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("/fonts/instrument-sans-italic-latin.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Instrument Sans";
+    font-style: italic;
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("/fonts/instrument-sans-italic-latin-ext.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Maths, agent replies and the wordmark. */
+@font-face {
+    font-family: "Newsreader";
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url("/fonts/newsreader-latin.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Newsreader";
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url("/fonts/newsreader-latin-ext.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Newsreader";
+    font-style: italic;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url("/fonts/newsreader-italic-latin.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Newsreader";
+    font-style: italic;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url("/fonts/newsreader-italic-latin-ext.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f5f7; /* page */
+    --sheet: #ffffff; /* inputs, dialogs */
+    --wash: #e4e9ee; /* hover, user messages */
+    --rule: #c7d0d7; /* lanes, dividers */
+    --grid: #e4e9ee; /* chart grid */
+    --zero: #aeb9c2; /* zero line */
+    --border: #7d8a94; /* control outlines, 3.2:1 */
+    --border-strong: #5b6873;
+    --ink: #12202b; /* text, quality line, primary button */
+    --ink-2: #4b5966; /* secondary text, 6.6:1 */
+    --ink-hover: #2a3a47;
+    --on-ink: #f3f5f7; /* text on a primary button */
+    --band: #13293d; /* formula band */
+    --band-ink: #ffffff;
+    --band-ink-2: #b8c6d1;
+    --band-ink-3: #dce5ec;
+    --band-border: #6d8296;
+    --x1: #b45309;
+    --x2: #7e3aa8;
+    --x3: #0e6e6b; /* 5.6:1 on paper */
+    --x4: #a21d74; /* 6.5:1 on paper */
+    --y: #1d5fb8;
+    --alert: #d1123f;
+    --alert-wash: #fbe4e9;
+    --live: #15803d;
+    --live-halo: rgb(21 128 61 / 0.5);
+    --live-halo-0: rgb(21 128 61 / 0);
+    --thr: #5b6873;
+    --focus: #1d5fb8;
+    --scrim: #9ca6ae;
+    --shadow: 0 24px 60px rgb(18 32 43 / 0.22);
+    --g-bg: #ffffff;
+    --g-border: #747775;
+    --g-ink: #1f1f1f;
+    --g-hover: #f2f2f2;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f1a24;
+    --sheet: #172533;
+    --wash: #1f3040;
+    --rule: #2c3e50;
+    --grid: #1a2836;
+    --zero: #3a4f63;
+    --border: #6b8094; /* 4.3:1 */
+    --border-strong: #8fa0b0;
+    --ink: #f2f5f8; /* 17:1 */
+    --ink-2: #a9b8c6; /* 8.7:1 */
+    --ink-hover: #ffffff;
+    --on-ink: #0f1a24;
+    --band: #1b3a57;
+    --band-ink: #ffffff;
+    --band-ink-2: #b8c6d1;
+    --band-ink-3: #dce5ec;
+    --band-border: #7a92a8;
+    --x1: #f5a524;
+    --x2: #c79bff;
+    --x3: #4fd1c5; /* 9.4:1 on paper */
+    --x4: #f2a2dc; /* 9.2:1 on paper */
+    --y: #5aa9ff;
+    --alert: #ff5c7a;
+    --alert-wash: #3a1621;
+    --live: #4ade80;
+    --live-halo: rgb(74 222 128 / 0.5);
+    --live-halo-0: rgb(74 222 128 / 0);
+    --thr: #8fa0b0;
+    --focus: #5aa9ff;
+    --scrim: #060b10;
+    --shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+    --g-bg: #131314;
+    --g-border: #8e918f;
+    --g-ink: #e3e3e3;
+    --g-hover: #1f1f1f;
+}
+
+@theme inline {
+    --font-sans: "Instrument Sans", system-ui, sans-serif;
+    --font-math: "Newsreader", Georgia, serif;
+
+    --color-paper: var(--paper);
+    --color-sheet: var(--sheet);
+    --color-wash: var(--wash);
+    --color-rule: var(--rule);
+    --color-grid: var(--grid);
+    --color-zero: var(--zero);
+    --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-hover: var(--ink-hover);
+    --color-on-ink: var(--on-ink);
+    --color-band: var(--band);
+    --color-band-ink: var(--band-ink);
+    --color-band-ink-2: var(--band-ink-2);
+    --color-band-ink-3: var(--band-ink-3);
+    --color-band-border: var(--band-border);
+    --color-x1: var(--x1);
+    --color-x2: var(--x2);
+    --color-x3: var(--x3);
+    --color-x4: var(--x4);
+    /* Named after its role, because a colour called `y` would turn `border-y` and `divide-y` into colours. */
+    --color-target: var(--y);
+    --color-alert: var(--alert);
+    --color-alert-wash: var(--alert-wash);
+    --color-live: var(--live);
+    --color-thr: var(--thr);
+    --color-focus: var(--focus);
+    --color-scrim: var(--scrim);
+
+    /* Three columns from `wide` up, two from `mid` up, one below. */
+    --breakpoint-mid: 760px;
+    --breakpoint-wide: 1180px;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+    a {
+        color: var(--y);
+    }
+
+    a:hover {
+        color: var(--ink);
+    }
+}
+
+/*
+    Component classes ported from the design spec (docs/ui-overhaul/theme.css). They are kept as CSS
+    rather than repeated utility strings because they are reused across components and because the
+    lane and column grids carry media queries that read better here.
+*/
+@layer components {
+    /* --- Maths ------------------------------------------------------------ */
+
+    .m {
+        font-family: var(--font-math);
+        font-optical-sizing: auto;
+    }
+
+    .m i,
+    .agent-prose i {
+        font-style: italic;
+    }
+
+    .m sub,
+    .agent-prose sub {
+        font-size: 0.68em;
+        vertical-align: -0.28em;
+        line-height: 0;
+    }
+
+    .m sup,
+    .agent-prose sup {
+        font-size: 0.68em;
+        vertical-align: 0.5em;
+        line-height: 0;
+    }
+
+    /* A square root: the sign, then the radicand under a vinculum. */
+    .rad {
+        display: inline-flex;
+        align-items: stretch;
+        vertical-align: middle;
+    }
+
+    .rad > .rad-sign {
+        font-size: 1.15em;
+        line-height: 1;
+        padding-right: 1px;
+    }
+
+    .rad > .rad-body {
+        border-top: 1px solid currentColor;
+        padding: 2px 2px 0;
+        line-height: 1.3;
+    }
+
+    /* A stacked fraction: numerator over denominator. */
+    .frac {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        vertical-align: middle;
+        margin: 0 2px;
+    }
+
+    .frac > span {
+        padding: 4px 6px;
+        line-height: 1.6;
+    }
+
+    .frac > span + span {
+        border-top: 1px solid currentColor;
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /*
+        A formula on one line that fades out to the right instead of wrapping. The vertical padding,
+        taken back by the negative margin, keeps superscripts and subscripts inside the clipped box.
+    */
+    .formula-line {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        padding-block: 0.6em 0.35em;
+        margin-block: -0.6em -0.35em;
+        mask-image: linear-gradient(90deg, #000 80%, transparent);
+    }
+
+    /*
+        A variable or a lane in its stream colour, by the series' position in the stream. The third
+        position is the target, so it takes the target pen; a fourth and fifth series continue with
+        the remaining feature pens.
+    */
+    .pen-1 {
+        color: var(--x1);
+    }
+    .pen-2 {
+        color: var(--x2);
+    }
+    .pen-3 {
+        color: var(--y);
+    }
+    .pen-4 {
+        color: var(--x3);
+    }
+    .pen-5 {
+        color: var(--x4);
+    }
+
+    /* --- Agent replies ---------------------------------------------------- */
+
+    .agent-prose {
+        font-family: var(--font-math);
+        font-size: 17px;
+        line-height: 1.6;
+        color: var(--ink);
+        max-width: 34em;
+    }
+
+    .agent-prose :where(p, ul, ol, blockquote, pre, table) {
+        margin: 0 0 0.7em;
+    }
+
+    .agent-prose :where(p, ul, ol, blockquote, pre, table):last-child {
+        margin-bottom: 0;
+    }
+
+    .agent-prose :where(h1, h2, h3, h4) {
+        font-family: var(--font-sans);
+        font-size: 15px;
+        font-weight: 600;
+        margin: 1em 0 0.4em;
+    }
+
+    .agent-prose :where(h1, h2, h3, h4):first-child {
+        margin-top: 0;
+    }
+
+    .agent-prose :where(ul, ol) {
+        padding-left: 1.4em;
+    }
+
+    .agent-prose :where(ul) {
+        list-style: disc;
+    }
+
+    .agent-prose :where(ol) {
+        list-style: decimal;
+    }
+
+    .agent-prose :where(strong) {
+        font-weight: 600;
+    }
+
+    .agent-prose :where(em) {
+        font-style: italic;
+    }
+
+    .agent-prose :where(code) {
+        font-family: ui-monospace, monospace;
+        font-size: 0.85em;
+        background: var(--wash);
+        border-radius: 4px;
+        padding: 0.1em 0.3em;
+    }
+
+    .agent-prose :where(pre) {
+        background: var(--wash);
+        border-radius: 8px;
+        padding: 10px 12px;
+        overflow-x: auto;
+    }
+
+    .agent-prose :where(pre code) {
+        background: none;
+        padding: 0;
+    }
+
+    .agent-prose :where(blockquote) {
+        border-left: 2px solid var(--rule);
+        padding-left: 12px;
+        color: var(--ink-2);
+    }
+
+    .agent-prose :where(a) {
+        text-decoration: underline;
+    }
+
+    /* Display maths in an agent reply. */
+    .mathblock {
+        font-family: var(--font-math);
+        font-size: 21px;
+        line-height: 1.5;
+        text-align: center;
+        padding: 4px 0 6px;
+        max-width: 34em;
+    }
+
+    /* A fragment cut off by a stop, and the blinking caret while one streams in. */
+    .cut {
+        color: var(--ink-2);
+    }
+
+    .caret {
+        display: inline-block;
+        width: 2px;
+        height: 1.05em;
+        margin-left: 2px;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        animation: blink 1s steps(1) infinite;
+    }
+
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    /* A labelled rule across the log, e.g. the line marking a stop. */
+    .divider {
+        display: grid;
+        grid-template-columns: minmax(12px, 1fr) auto minmax(12px, 1fr);
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--ink-2);
+    }
+
+    .divider::before,
+    .divider::after {
+        content: "";
+        height: 1px;
+        background: var(--rule);
+    }
+
+    .divider > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* One tool call. Consecutive rows share a thread line behind the icons. */
+    .tool {
+        display: grid;
+        grid-template-columns: 18px 1fr auto;
+        gap: 10px;
+        align-items: baseline;
+        font-size: 13px;
+        color: var(--ink-2);
+        padding: 3px 0;
+    }
+
+    .tool .tool-glyph {
+        display: grid;
+        place-items: center;
+        align-self: center;
+        height: 18px;
+        color: var(--ink-2);
+        background: var(--paper);
+        position: relative;
+    }
+
+    /* --- Controls --------------------------------------------------------- */
+
+    .btn {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 550;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+        background: var(--wash);
+        border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .btn.solid {
+        background: var(--ink);
+        color: var(--on-ink);
+        border-color: var(--ink);
+    }
+
+    .btn.solid:hover:not(:disabled) {
+        background: var(--ink-hover);
+        border-color: var(--ink-hover);
+    }
+
+    .btn.quiet {
+        border-color: transparent;
+        color: var(--ink-2);
+    }
+
+    .btn.quiet:hover:not(:disabled) {
+        color: var(--ink);
+        background: var(--wash);
+        border-color: transparent;
+    }
+
+    .btn.warn {
+        border-color: transparent;
+        color: var(--alert);
+    }
+
+    .btn.warn:hover:not(:disabled) {
+        background: var(--alert-wash);
+        border-color: transparent;
+    }
+
+    /* A destructive confirmation, e.g. Reset in the reset dialog. */
+    .btn.warn-solid {
+        background: var(--alert);
+        border-color: var(--alert);
+        color: #ffffff;
+    }
+
+    .btn.warn-solid:hover:not(:disabled) {
+        filter: brightness(1.08);
+    }
+
+    /* An outlined alert button, e.g. Stop while the agent replies. */
+    .btn.warn-outline {
+        color: var(--alert);
+        border-color: var(--alert);
+    }
+
+    .btn.warn-outline:hover:not(:disabled) {
+        background: var(--alert-wash);
+        border-color: var(--alert);
+    }
+
+    .btn.on-band {
+        color: var(--band-ink);
+        border-color: var(--band-border);
+    }
+
+    .btn.on-band:hover:not(:disabled) {
+        background: rgb(255 255 255 / 0.1);
+        border-color: var(--band-border);
+    }
+
+    .icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 7px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-2);
+        display: inline-grid;
+        place-items: center;
+        cursor: pointer;
+        flex: none;
+    }
+
+    .icon:hover:not(:disabled) {
+        background: var(--wash);
+        color: var(--ink);
+    }
+
+    .icon:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .icon.on-band {
+        color: var(--band-ink-2);
+    }
+
+    .icon.on-band:hover:not(:disabled) {
+        background: rgb(255 255 255 / 0.1);
+        color: var(--band-ink);
+    }
+
+    /* A segmented switch, e.g. Form / JSON. */
+    .seg {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 2px;
+    }
+
+    .seg button {
+        font: inherit;
+        font-size: 13px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-2);
+        padding: 5px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .seg button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--on-ink);
+        font-weight: 600;
+    }
+
+    .seg.on-band {
+        border-color: var(--band-border);
+    }
+
+    .seg.on-band button {
+        color: var(--band-ink-2);
+    }
+
+    .seg.on-band button[aria-pressed="true"] {
+        background: var(--band-ink);
+        color: var(--band);
+    }
+
+    .gbtn {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 500;
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 7px;
+        border: 1px solid var(--g-border);
+        background: var(--g-bg);
+        color: var(--g-ink);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .gbtn:hover {
+        background: var(--g-hover);
+    }
+
+    /* --- Forms ------------------------------------------------------------ */
+
+    .f {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .f label {
+        font-size: 13px;
+        color: var(--ink-2);
+    }
+
+    .f input,
+    .f select,
+    .f textarea {
+        font: inherit;
+        font-size: 14px;
+        padding: 0 12px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--sheet);
+        color: var(--ink);
+        width: 100%;
+    }
+
+    .f input,
+    .f select {
+        height: 38px;
+    }
+
+    .f textarea {
+        padding: 9px 12px;
+        resize: vertical;
+    }
+
+    .f .hint {
+        font-size: 12px;
+        color: var(--ink-2);
+    }
+
+    /* A labelled group of fields in three columns. */
+    .grp {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px 16px;
+        padding: 18px 0;
+        border-top: 1px solid var(--rule);
+    }
+
+    .grp h3 {
+        grid-column: 1 / -1;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .nav button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 7px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 14px;
+        text-align: left;
+        cursor: pointer;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .nav button:hover,
+    .nav button[aria-current="true"] {
+        background: var(--wash);
+        color: var(--ink);
+    }
+
+    /* --- Dialogs ---------------------------------------------------------- */
+
+    .dialog-scrim {
+        position: fixed;
+        inset: 0;
+        background: var(--scrim);
+        opacity: 0.75;
+    }
+
+    .dialog-frame {
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .dialog-title {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 600;
+    }
+
+    /* --- Dashboard -------------------------------------------------------- */
+
+    /* One lane of the stream panel: label, plot, current value. */
+    .lane-grid {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) 64px;
+        column-gap: 12px;
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+
+    .cols > section {
+        padding: 24px 28px;
+        min-width: 0;
+    }
+
+    .cols > section + section {
+        border-left: 1px solid var(--rule);
+    }
+
+    .top-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    /* The Streaming dot. */
+    .live {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--live);
+        animation: pulse 2s infinite;
+        flex: none;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 var(--live-halo);
+        }
+        70% {
+            box-shadow: 0 0 0 7px var(--live-halo-0);
+        }
+        100% {
+            box-shadow: 0 0 0 0 var(--live-halo-0);
+        }
+    }
+
+    /* --- Sign-in ---------------------------------------------------------- */
+
+    /* Writes the formula in once, left to right. */
+    .write {
+        animation: write 1.6s cubic-bezier(0.6, 0.1, 0.3, 1) 0.2s both;
+    }
+
+    @keyframes write {
+        from {
+            clip-path: inset(0 100% 0 0);
+        }
+        to {
+            clip-path: inset(0 0 0 0);
+        }
+    }
+
+    /* --- Breakpoints ------------------------------------------------------ */
+
+    /* Projector widths: two columns, the agent spanning both rows on the left. */
+    @media (width <= 1180px) {
+        .cols {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            /* The stream keeps its natural height, and the models column takes what is left. */
+            grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        .cols > section:first-child {
+            grid-row: span 2;
+        }
+
+        .cols > section:nth-child(3) {
+            border-left: 1px solid var(--rule);
+            border-top: 1px solid var(--rule);
+        }
+
+        .cols > section {
+            padding: 20px 22px;
+        }
+
+        .hide-compact {
+            display: none;
+        }
+
+        .hero-eq {
+            font-size: 42px;
+        }
+    }
+
+    @media (width <= 760px) {
+        .cols {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cols > section:first-child {
+            grid-row: auto;
+        }
+
+        .cols > section + section {
+            border-left: 0;
+            border-top: 1px solid var(--rule);
+        }
+
+        .hero-eq {
+            font-size: 34px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .live,
+        .write,
+        .caret {
+            animation: none;
+        }
+    }
+}
+
+@layer components {
+    /*
+        Above the one-column breakpoint the dashboard fills the viewport and each column scrolls on
+        its own, so the formula band and the message box never scroll out of view. The agent column
+        hides its overflow because its log scrolls inside the panel, below the fixed message box.
+    */
+    @media (width > 760px) {
+        .dash {
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        .cols {
+            min-height: 0;
+        }
+
+        .cols > section {
+            overflow-y: auto;
+        }
+
+        .cols > section:first-child {
+            overflow: hidden;
+        }
+    }
+}
+
+@layer components {
+    /* Display maths in an agent reply, set in KaTeX own fonts rather than Newsreader. */
+    .agent-prose .katex-display {
+        font-size: 21px;
+        margin: 0.5em 0;
+    }
+
+    .agent-prose .katex {
+        font-size: 1.05em;
+    }
+
+    /*
+        Maths too wide for the agent log scrolls on its own, rather than making the whole log
+        scroll sideways. Display maths gets a full-width box; inline maths stays in the text and
+        is only capped at the log width. A scroll container's baseline would otherwise drop to its
+        bottom edge, so inline maths keeps the baseline of its first line to stay level with the text.
+    */
+    .agent-prose .katex-display {
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .agent-prose :not(.katex-display) > .katex {
+        display: inline-block;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        baseline-source: first;
+    }
+}
+
+@layer base {
+    /*
+        Only the model switch, the streaming dot and the caret are meant to move. This keeps every
+        other transition (e.g. the switch knob) still when reduced motion is asked for.
+    */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /*
+        The model switch, the one orchestrated animation: the old formula is wiped from the left, a
+        faint ghost of it stays for a beat, then the new formula writes in and its expansion rows
+        fade up. Timed from `FormulaBand.svelte`.
+    */
+    .band-wipe {
+        animation: band-wipe 250ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    }
+
+    @keyframes band-wipe {
+        from {
+            clip-path: inset(0 0 0 0);
+        }
+        to {
+            clip-path: inset(0 0 0 100%);
+        }
+    }
+
+    .band-write {
+        animation: band-write 800ms cubic-bezier(0.6, 0.1, 0.3, 1) both;
+    }
+
+    @keyframes band-write {
+        from {
+            clip-path: inset(0 100% 0 0);
+        }
+        to {
+            clip-path: inset(0 0 0 0);
+        }
+    }
+
+    .band-ghost {
+        animation: band-ghost 400ms ease-out both;
+    }
+
+    @keyframes band-ghost {
+        from {
+            opacity: 0.12;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+
+    .band-fade-up {
+        animation: band-fade-up 400ms ease-out 400ms both;
+    }
+
+    @keyframes band-fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /*
+        With reduced motion the switch is instant. The animations are switched off rather than
+        shortened, because a wipe that holds its end state would leave the formula hidden.
+    */
+    @media (prefers-reduced-motion: reduce) {
+        .band-wipe,
+        .band-write,
+        .band-ghost,
+        .band-fade-up {
+            animation: none;
+        }
+    }
 }

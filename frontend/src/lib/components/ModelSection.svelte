@@ -1,30 +1,45 @@
 <script lang="ts">
-    import QualityChart from "$lib/components/QualityChart.svelte";
+    import ActiveQualityChart from "$lib/components/ActiveQualityChart.svelte";
+    import ComparedModelRow from "$lib/components/ComparedModelRow.svelte";
+    import Icon from "$lib/components/Icon.svelte";
+    import ImportanceLanes from "$lib/components/ImportanceLanes.svelte";
 
     const {
-        selectedCharts,
-        onRemoveChart,
+        comparedModelIds,
+        driftTimes,
+        watchQuality,
+        onCompareModel,
+        onStopComparing,
     }: {
-        selectedCharts: (number | null)[];
-        onRemoveChart: (modelId: number | null) => void;
+        comparedModelIds: number[];
+        driftTimes: number[];
+        watchQuality: boolean;
+        onCompareModel: () => void;
+        onStopComparing: (modelId: number) => void;
     } = $props();
 </script>
 
-<div class="grid grid-cols-1 gap-4 3xl:grid-cols-2">
-    {#each selectedCharts as chartModelId, index (chartModelId)}
-        <div class="mb-4 h-full min-w-0 flex-1 content-end">
-            {#if index > 0}
-                <div class="flex justify-end">
-                    <button
-                        onclick={() => onRemoveChart(chartModelId)}
-                        class="mb-1 cursor-pointer rounded-lg bg-red-100 px-3 py-1 text-sm text-red-600 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
-                        aria-label="Remove chart"
-                    >
-                        Remove
-                    </button>
-                </div>
-            {/if}
-            <QualityChart modelId={chartModelId} />
-        </div>
-    {/each}
+<div class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="m-0 text-base font-semibold">Models</h2>
+        <button type="button" class="btn" onclick={onCompareModel}>
+            <Icon name="plus" size={14} />
+            Compare a model
+        </button>
+    </div>
+
+    <div class="flex flex-col">
+        <ActiveQualityChart {driftTimes} {watchQuality} />
+
+        <ImportanceLanes {driftTimes} />
+
+        {#if comparedModelIds.length > 0}
+            <div class="mt-6.5 flex flex-col">
+                <div class="h-5.5 text-[13px] text-ink-2">Compared</div>
+                {#each comparedModelIds as modelId (modelId)}
+                    <ComparedModelRow {modelId} {watchQuality} {onStopComparing} />
+                {/each}
+            </div>
+        {/if}
+    </div>
 </div>

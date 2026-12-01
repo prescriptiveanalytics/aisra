@@ -314,6 +314,44 @@ export const SERIES_TYPE_FIELDS: Record<SeriesType, FieldDescriptor[]> = {
 };
 
 /**
+ * How the series fields are grouped in the configuration dialog. Keys that no group lists land in
+ * "Signal", so the fields of every series type have a place.
+ */
+export const SERIES_FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
+    { title: "Signal", keys: ["arguments", "c", "initialValue"] },
+    { title: "Noise", keys: ["mean", "stdDev", "outlierRatio1s", "outlierRatio2s"] },
+    { title: "Timing", keys: ["interval", "delay", "rank"] },
+    { title: "Publishing", keys: ["id", "topic", "export"] },
+] as const;
+
+/** The expression gets its own field above the groups, with a typeset preview. */
+export const EXPRESSION_KEY = "expression";
+
+/**
+ * Groups the fields of a series for the configuration dialog, leaving out the expression and
+ * dropping groups that the series type has no fields for.
+ */
+export function groupSeriesFields(
+    type: SeriesType,
+): { title: string; fields: FieldDescriptor[] }[] {
+    const all = [...COMMON_SERIES_FIELDS, ...SERIES_TYPE_FIELDS[type]].filter(
+        (field) => field.key !== EXPRESSION_KEY,
+    );
+    const grouped = new Set(SERIES_FIELD_GROUPS.flatMap((group) => group.keys));
+
+    return SERIES_FIELD_GROUPS.map((group) => ({
+        title: group.title,
+        fields:
+            group.title === "Signal"
+                ? [
+                      ...group.keys.flatMap((key) => all.filter((field) => field.key === key)),
+                      ...all.filter((field) => !grouped.has(field.key)),
+                  ]
+                : group.keys.flatMap((key) => all.filter((field) => field.key === key)),
+    })).filter((group) => group.fields.length > 0);
+}
+
+/**
  * Creates a series of the given type, keeping the common fields and every type-specific field
  * the new type shares with `from`.
  */

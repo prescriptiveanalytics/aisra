@@ -5,9 +5,16 @@ import {
     type DataGeneratorStatus,
 } from "$lib/types/dataGenerator";
 
-export const generatorState = $state<{ status: DataGeneratorStatus | null; error: string | null }>({
+export const generatorState = $state<{
+    status: DataGeneratorStatus | null;
+    /** Why the status could not be fetched, which means the generator cannot be reached. */
+    error: string | null;
+    /** Why the last start, stop or restart failed. */
+    commandError: string | null;
+}>({
     status: null,
     error: null,
+    commandError: null,
 });
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -62,7 +69,9 @@ export async function saveConfig(config: DataGeneratorConfig): Promise<Result<un
 
 async function command(name: "start" | "stop" | "restart"): Promise<Result<unknown>> {
     const result = await request(name, { method: "POST" });
+    // The status is refreshed first, because it also clears `error` on success.
     await refreshStatus();
+    generatorState.commandError = result.ok ? null : result.error;
     return result;
 }
 
@@ -73,11 +82,13 @@ export async function start(): Promise<Result<unknown>> {
     if (generatorState.status && !generatorState.status.hasConfiguration) {
         const config = await getConfig();
         if (!config.ok) {
+            generatorState.commandError = config.error;
             return config;
         }
 
         const saved = await saveConfig(config.value);
         if (!saved.ok) {
+            generatorState.commandError = saved.error;
             return saved;
         }
     }

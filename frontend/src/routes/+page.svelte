@@ -1,37 +1,36 @@
 <script lang="ts">
-    import {
-        Chart as ChartJS,
-        Title,
-        Tooltip,
-        Legend,
-        LineElement,
-        LinearScale,
-        PointElement,
-        CategoryScale,
-    } from "chart.js";
     import ChatPanel from "$lib/components/ChatPanel.svelte";
-    import DataStreamCharts from "$lib/components/DataStreamCharts.svelte";
-    import DataGeneratorControls from "$lib/components/DataGeneratorControls.svelte";
-    import ModelSection from "../lib/components/ModelSection.svelte";
-    import MonitorModelQualityToggle from "$lib/components/MonitorModelQualityToggle.svelte";
+    import DataStreamPanel from "$lib/components/DataStreamPanel.svelte";
+    import FormulaBand from "$lib/components/FormulaBand.svelte";
+    import ModelSection from "$lib/components/ModelSection.svelte";
     import UserControls from "$lib/components/UserControls.svelte";
     import type { ServerEvent } from "$lib/types/serverEvents";
-    import ReconnectingEventSource from "reconnecting-eventsource";
     import { type ModalComponent, type ModalProps, modals } from "svelte-modals";
     import AddChartModal from "$lib/components/AddChartModal.svelte";
     import ResetModal from "$lib/components/ResetModal.svelte";
-    import { apiBase } from "$lib/config";
     import { apiFetch } from "$lib/auth.svelte";
     import { reloadPage } from "$lib/reload";
-
-    ChartJS.register(Title, Tooltip, Legend, LineElement, LinearScale, PointElement, CategoryScale);
+    import { openEventStream } from "$lib/sse";
+    import { startClock } from "$lib/clock.svelte";
+    import { connectDataStream } from "$lib/dataStream.svelte";
+    import { activeMetrics, connectMetrics } from "$lib/metrics.svelte";
+    import { connectActiveModel, modelsState, refreshModels } from "$lib/models.svelte";
 
     type ServerEventData = { message: string };
 
     let serverEvents = $state<ServerEvent[]>([]);
+    let nextEventId = 0;
     let isDone = $state(true);
     let isStopping = $state(false);
     let monitorModelQuality = $state<boolean | null>(null);
+
+    /**
+     * When quality dropped below the threshold. The same times mark the stream lanes, the quality
+     * chart and the importance lanes, so a drift lines up across every chart.
+     */
+    const driftTimes = $derived(
+        serverEvents.filter((event) => event.type === "qualitydrop").map((event) => event.time),
+    );
 
     type AgentSettings = { monitorModelQuality: boolean };
 
@@ -67,20 +66,37 @@
         void loadAgentSettings();
     });
 
-    let selectedCharts = $state<(number | null)[]>([null]);
+    /*
+        The dashboard owns the streams that more than one column reads: the data stream feeds the
+        lanes and colours the formula variables, the active model is written out in the band and
+        charted in the models column, and its metrics give both the band's quality and that chart.
+    */
+    $effect(() => {
+        void refreshModels();
 
-    async function handleAddChart(): Promise<void> {
-        const res = await apiFetch("/api/models");
-        if (res.ok) {
-            const fetchedModels = (await res.json()) as { id: number; model: string }[];
+        const sources = [
+            startClock(),
+            connectDataStream(),
+            connectActiveModel(),
+            connectMetrics(activeMetrics, null),
+        ];
+        return () => sources.forEach((source) => source.close());
+    });
+
+    let comparedModelIds = $state<number[]>([]);
+
+    async function handleCompareModel(): Promise<void> {
+        // Models are trained without the active model changing, so the list may be out of date. The
+        // dialog and the compared rows read the same store, so a model picked here can be written out.
+        if (await refreshModels()) {
             await modals.open(
                 AddChartModal as unknown as ModalComponent<ModalProps<unknown>, object, "">,
                 {
-                    models: fetchedModels,
-                    selectedCharts,
-                    onConfirm: (modelId: number) => {
-                        if (!selectedCharts.includes(modelId)) {
-                            selectedCharts = [...selectedCharts, modelId];
+                    models: modelsState.residuals,
+                    comparedModelIds,
+                    onCompare: (modelId: number) => {
+                        if (!comparedModelIds.includes(modelId)) {
+                            comparedModelIds = [...comparedModelIds, modelId];
                         }
                     },
                 },
@@ -92,18 +108,16 @@
         await modals.open(ResetModal as unknown as ModalComponent<ModalProps<unknown>, object, "">);
     }
 
-    function removeChart(modelIdToRemove: number | null): void {
-        selectedCharts = selectedCharts.filter((id) => id !== modelIdToRemove);
+    function stopComparing(modelId: number): void {
+        comparedModelIds = comparedModelIds.filter((id) => id !== modelId);
     }
 
     function getMessage(data: string): string {
-        return (JSON.parse(data) as ServerEventData).message as string;
+        return (JSON.parse(data) as ServerEventData).message;
     }
 
     $effect(() => {
-        const eventSource = new ReconnectingEventSource(`${apiBase}/api/token-stream`, {
-            withCredentials: true,
-        });
+        const eventSource = openEventStream("/api/token-stream");
 
         // Sent when the agent starts responding, and on (re)connecting while it is busy.
         eventSource.addEventListener("started", () => {
@@ -113,7 +127,12 @@
         eventSource.addEventListener("tool", (event) => {
             isDone = false;
             serverEvents = [
-                { type: "tool", message: getMessage(event.data as string) },
+                {
+                    id: nextEventId++,
+                    type: "tool",
+                    message: getMessage(event.data as string),
+                    time: Date.now(),
+                },
                 ...serverEvents,
             ];
         });
@@ -125,13 +144,19 @@
             if (serverEvents.length > 0 && serverEvents[0].type === "fragment") {
                 serverEvents[0].message += fragment;
             } else {
-                serverEvents = [{ type: "fragment", message: fragment }, ...serverEvents];
+                serverEvents = [
+                    { id: nextEventId++, type: "fragment", message: fragment, time: Date.now() },
+                    ...serverEvents,
+                ];
             }
         });
 
         eventSource.addEventListener("qualitydrop", () => {
             isDone = false;
-            serverEvents = [{ type: "qualitydrop" }, ...serverEvents];
+            serverEvents = [
+                { id: nextEventId++, type: "qualitydrop", time: Date.now() },
+                ...serverEvents,
+            ];
         });
 
         eventSource.addEventListener("done", () => {
@@ -142,8 +167,14 @@
         eventSource.addEventListener("interrupted", () => {
             isDone = true;
             isStopping = false;
+
+            // The reply that was running ends mid-sentence, which the log shows with an ellipsis.
+            if (serverEvents.length > 0 && serverEvents[0].type === "fragment") {
+                serverEvents[0].cutOff = true;
+            }
+
             serverEvents = [
-                { type: "interrupted", message: "The agent was stopped." },
+                { id: nextEventId++, type: "interrupted", time: Date.now() },
                 ...serverEvents,
             ];
         });
@@ -158,7 +189,10 @@
 
     function handleSendMessage(message: string): void {
         isDone = false;
-        serverEvents = [{ type: "user_message", message }, ...serverEvents];
+        serverEvents = [
+            { id: nextEventId++, type: "user_message", message, time: Date.now() },
+            ...serverEvents,
+        ];
 
         apiFetch("/api/chat", {
             method: "POST",
@@ -197,77 +231,52 @@
 </script>
 
 <!--
-    From 2xl up, the page fills the viewport: the header rows and the chat stay in place and only the
-    chart columns scroll. Below that, the sections are placed into one or two columns and the page
-    scrolls as a whole.
+    From 760 px up the dashboard fills the viewport and each column scrolls on its own, so the
+    formula band and the message box stay in place. Below that it is one column and the page scrolls.
 -->
-<div
-    class="mx-auto grid max-w-640 grid-cols-1 gap-x-8 p-8 font-sans lg:grid-cols-[28rem_minmax(0,1fr)] 2xl:h-dvh 2xl:grid-cols-[28rem_minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-rows-[auto_auto_minmax(0,1fr)]"
->
-    <div class="col-span-full mb-6 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Dashboard</h1>
-            <button
-                type="button"
-                onclick={handleReset}
-                class="cursor-pointer rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/40"
-                title="Reset the entire application"
-            >
-                Reset
-            </button>
+<div class="dash flex min-h-dvh flex-col">
+    <header
+        class="flex flex-wrap items-center justify-between gap-4 border-b border-rule px-7 py-3.5"
+    >
+        <div class="flex items-baseline gap-3.5">
+            <span class="m text-[26px] font-medium tracking-tight italic">AIsra</span>
+            <span class="hide-compact text-[13px] text-ink-2">
+                Agent for Interpretable Stream Regression and Analysis
+            </span>
         </div>
+        <div class="top-right">
+            <button type="button" class="btn warn" onclick={handleReset}>Reset demo</button>
+            <UserControls />
+        </div>
+    </header>
 
-        <UserControls />
-    </div>
+    <FormulaBand />
 
-    <div class="row-start-2 mb-4 flex max-w-lg items-center justify-between gap-4 lg:col-start-1">
-        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200">Agent</h2>
-        <MonitorModelQualityToggle
-            enabled={monitorModelQuality}
-            onChange={handleMonitorModelQualityChange}
-        />
-    </div>
+    <div class="cols flex-1">
+        <section aria-label="Agent">
+            <ChatPanel
+                {serverEvents}
+                {isDone}
+                {isStopping}
+                watchQuality={monitorModelQuality}
+                onWatchQualityChange={handleMonitorModelQualityChange}
+                onSendMessage={handleSendMessage}
+                onStop={handleStop}
+            />
+        </section>
 
-    <div
-        class="row-start-4 mb-4 flex items-center justify-between gap-4 lg:col-start-2 lg:row-start-2"
-    >
-        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200">Data Stream</h2>
-        <DataGeneratorControls />
-    </div>
+        <section aria-label="Data stream">
+            <DataStreamPanel {driftTimes} />
+        </section>
 
-    <div
-        class="row-start-6 mb-4 flex items-center justify-between gap-4 lg:col-start-2 lg:row-start-4 2xl:col-start-3 2xl:row-start-2"
-    >
-        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200">Models</h2>
-        <button
-            onclick={handleAddChart}
-            class="cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
-        >
-            Add Chart
-        </button>
-    </div>
-
-    <div
-        class="row-start-3 mb-8 flex min-h-0 flex-col lg:col-start-1 lg:row-span-3 lg:mb-0 2xl:row-span-1"
-    >
-        <ChatPanel
-            {serverEvents}
-            {isDone}
-            {isStopping}
-            onSendMessage={handleSendMessage}
-            onStop={handleStop}
-        />
-    </div>
-
-    <div
-        class="row-start-5 mb-8 lg:col-start-2 lg:row-start-3 2xl:mb-0 2xl:min-h-0 2xl:overflow-y-auto"
-    >
-        <DataStreamCharts />
-    </div>
-
-    <div
-        class="row-start-7 lg:col-start-2 lg:row-start-5 2xl:col-start-3 2xl:row-start-3 2xl:min-h-0 2xl:overflow-y-auto"
-    >
-        <ModelSection {selectedCharts} onRemoveChart={removeChart} />
+        <section aria-label="Models">
+            <ModelSection
+                {comparedModelIds}
+                {driftTimes}
+                watchQuality={monitorModelQuality !== false}
+                onCompareModel={handleCompareModel}
+                onStopComparing={stopComparing}
+            />
+        </section>
     </div>
 </div>

@@ -1,11 +1,11 @@
 <script lang="ts">
     import "./layout.css";
     import favicon from "$lib/assets/favicon.svg";
-    import { themeState } from "$lib/theme.svelte";
+    import { themeState, type ThemePreference } from "$lib/theme.svelte";
     import { Modals } from "svelte-modals";
     import { authState, checkAuth } from "$lib/auth.svelte";
     import LoginScreen from "$lib/components/LoginScreen.svelte";
-    import UserControls from "$lib/components/UserControls.svelte";
+    import ThemeMenu from "$lib/components/ThemeMenu.svelte";
 
     const { children } = $props();
 
@@ -15,10 +15,8 @@
 
     $effect(() => {
         const stored = localStorage.getItem("theme");
-        if (stored === "light" || stored === "dark") {
-            themeState.preference = stored;
-        } else {
-            themeState.preference = "system";
+        if (stored === "light" || stored === "dark" || stored === "system") {
+            themeState.preference = stored satisfies ThemePreference;
         }
     });
 
@@ -31,11 +29,7 @@
                     : "light"
                 : themeState.preference;
 
-        if (themeState.current === "dark") {
-            document.documentElement.classList.add("dark");
-        } else {
-            document.documentElement.classList.remove("dark");
-        }
+        document.documentElement.dataset.theme = themeState.current;
         localStorage.setItem("theme", themeState.preference);
     });
 
@@ -56,7 +50,7 @@
 <Modals>
     {#snippet backdrop({ close })}
         <div
-            class="fixed inset-0 z-40 bg-black/50"
+            class="dialog-scrim z-40"
             onclick={() => {
                 close();
             }}
@@ -66,11 +60,12 @@
 </Modals>
 
 {#if authState.status === "authenticated"}
-    <!-- The dashboard shows the user controls in its own header. -->
+    <!-- The dashboard shows the user controls in its own top bar. -->
     {@render children()}
 {:else}
-    <div class="absolute top-4 right-4">
-        <UserControls />
+    <!-- Above the sign-in screen, which covers the viewport and would swallow the clicks. -->
+    <div class="absolute top-4 right-4 z-10">
+        <ThemeMenu />
     </div>
 
     {#if authState.status !== "loading"}

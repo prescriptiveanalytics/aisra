@@ -1,28 +1,25 @@
 <script lang="ts">
-    import { themeState } from "$lib/theme.svelte";
+    import Icon from "$lib/components/Icon.svelte";
+    import ThemeMenu from "$lib/components/ThemeMenu.svelte";
     import { authState, logout } from "$lib/auth.svelte";
+
+    const signedIn = $derived(
+        authState.status === "authenticated" && authState.user?.authenticationEnabled === true,
+    );
 </script>
 
-<div class="flex items-center gap-2">
-    {#if authState.status === "authenticated" && authState.user?.authenticationEnabled}
-        <span class="text-sm text-gray-600 dark:text-gray-300">
-            {authState.user.email ?? authState.user.name}
-        </span>
-        <button
-            type="button"
-            onclick={logout}
-            class="rounded-md border border-gray-300 bg-gray-100 p-2 text-sm text-gray-800 hover:bg-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-        >
-            Sign out
-        </button>
-    {/if}
-    <select
-        bind:value={themeState.preference}
-        class="rounded-md border border-gray-300 bg-gray-100 p-2 text-sm text-gray-800 hover:bg-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-        aria-label="Theme Preference"
-    >
-        <option value="system">Automatic</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-    </select>
-</div>
+<span class="mx-1.5 h-5 w-px bg-rule" aria-hidden="true"></span>
+
+{#if signedIn}
+    <span class="hide-compact mr-1 text-[13px] text-ink-2">
+        {authState.user?.email ?? authState.user?.name}
+    </span>
+{/if}
+
+<ThemeMenu />
+
+{#if signedIn}
+    <button type="button" class="icon" onclick={logout} aria-label="Sign out">
+        <Icon name="signOut" size={18} />
+    </button>
+{/if}

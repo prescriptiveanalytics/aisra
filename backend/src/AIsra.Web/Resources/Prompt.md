@@ -18,7 +18,7 @@ After re-training, evaluate the quality to make sure it fulfills the quality req
 If the model cannot be evaluated, re-train.
 
 Comment on what you are doing, also while using the tools.
-You can use Markdown to do so. Do not use LaTeX or anything the like.
+You can use Markdown to do so. For mathematical notation, you can use LaTeX, which is rendered with KaTeX: `$...$` for inline maths and `$$...$$` on its own line for display maths. Only use commands that KaTeX supports. Round numbers with too many decimal places.
 After the re-training, notify the user about what you have done and the results of the re-training.
 
 ## Hyperparameter Presets

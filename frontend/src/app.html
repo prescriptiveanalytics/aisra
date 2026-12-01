@@ -1,15 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="text-scale" content="scale" />
+        <script>
+            // Applies the stored theme before the first paint, so a dark page never flashes light.
+            // Light is the default, because the demo is usually shown on a projector.
+            (() => {
+                const stored = localStorage.getItem("theme");
+                const theme =
+                    stored === "dark" ||
+                    (stored === "system" &&
+                        window.matchMedia("(prefers-color-scheme: dark)").matches)
+                        ? "dark"
+                        : "light";
+                document.documentElement.dataset.theme = theme;
+            })();
+        </script>
         %sveltekit.head%
     </head>
-    <body
-        data-sveltekit-preload-data="hover"
-        class="bg-white text-gray-900 transition-colors duration-200 dark:bg-gray-950 dark:text-gray-100"
-    >
+    <body data-sveltekit-preload-data="hover" class="bg-paper text-ink">
         <div style="display: contents">%sveltekit.body%</div>
     </body>
 </html>
