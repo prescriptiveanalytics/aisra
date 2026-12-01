@@ -11,7 +11,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="HEAL.HeuristicLib" Version="0.1.80-alpha"/>
+        <PackageReference Include="HEAL.HeuristicLib" Version="0.1.266-alpha" />
     </ItemGroup>
 
 </Project>

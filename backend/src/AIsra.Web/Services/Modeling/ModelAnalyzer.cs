@@ -1,65 +1,36 @@
 using System.Buffers;
-using HEAL.HeuristicLib.Genotypes.Trees;
-using HEAL.HeuristicLib.Problems.DataAnalysis;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Regression;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Regression.Evaluators;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Symbolic;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
+using HEAL.HeuristicLib.MachineLearning;
 using AIsra.Common.Random;
 
 namespace AIsra.Web.Services.Modeling;
 
 public sealed class ModelAnalyzer(IRng rng) : IModelAnalyzer
 {
-    private static readonly PearsonR2Evaluator Evaluator = new();
+    private static readonly PearsonR2Metric Evaluator = new();
 
-    public double EvaluateQuality(SymbolicExpressionTree tree, double[][] data)
+    // Reports a non-finite quality (e.g. from NaN predictions) as 0, like the previous HeuristicLib evaluator did.
+    private static readonly FiniteRegressionMetric FiniteEvaluator = Evaluator.ToFinite(0);
+
+    public double EvaluateQuality(ExpressionTree tree, double[][] data)
     {
         if (data.Length == 0)
         {
             throw new ArgumentException("Data cannot be empty.");
         }
 
-        var variableNames = Enumerable.Range(1, data[0].Length - 1)
-            .Select(i => $"x{i}")
-            .Append("y")
-            .ToArray();
-
-        var dataset = Dataset.FromRowData(variableNames, data);
-        var model = new SymbolicRegressionModel(
-            tree,
-            new SymbolicDataAnalysisExpressionTreeInterpreter()
-        );
-
-        var predictions = model.Predict(dataset, Enumerable.Range(0, dataset.Rows)).ToArray();
+        var predictions = Predict(tree, data);
         var trueValues = data.Select(d => d.Last()).ToArray();
 
-        try
-        {
-            return Evaluator.Evaluate(predictions, trueValues);
-        }
-        catch (InvalidOperationException)
-        {
-            return 0;
-        }
+        return FiniteEvaluator.Evaluate(predictions, trueValues);
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<double> EvaluateQualityOverTime(SymbolicExpressionTree tree, double[][] data, int windowSize)
+    public IReadOnlyList<double> EvaluateQualityOverTime(ExpressionTree tree, double[][] data, int windowSize)
     {
         if (data.Length == 0) throw new ArgumentException("Data cannot be empty.");
 
-        var variableNames = Enumerable.Range(1, data[0].Length - 1)
-            .Select(i => $"x{i}")
-            .Append("y")
-            .ToArray();
-
-        var dataset = Dataset.FromRowData(variableNames, data);
-        var model = new SymbolicRegressionModel(
-            tree,
-            new SymbolicDataAnalysisExpressionTreeInterpreter()
-        );
-
-        var predictions = model.Predict(dataset, Enumerable.Range(0, dataset.Rows)).ToArray();
+        var predictions = Predict(tree, data);
         var trueValues = data.Select(d => d.Last()).ToArray();
 
         var qualityOverTime = new List<double>(data.Length);
@@ -81,7 +52,7 @@ public sealed class ModelAnalyzer(IRng rng) : IModelAnalyzer
 
     public void CalculatePermutationFeatureImportances(
         Span<double> featureImportances,
-        SymbolicExpressionTree tree,
+        ExpressionTree tree,
         double[][] data,
         int numPermutations = 5
     )
@@ -150,5 +121,13 @@ public sealed class ModelAnalyzer(IRng rng) : IModelAnalyzer
             pool.Return(originalColumnArray);
             pool.Return(shuffleBufferArray);
         }
+    }
+
+    private static double[] Predict(ExpressionTree tree, double[][] data)
+    {
+        var predictions = new double[data.Length];
+        tree.ToRegressor().Predict(ModelInputs.FromRows(data), predictions);
+
+        return predictions;
     }
 }

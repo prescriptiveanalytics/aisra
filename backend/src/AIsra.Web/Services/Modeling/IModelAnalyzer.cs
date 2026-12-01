@@ -1,19 +1,19 @@
-using HEAL.HeuristicLib.Genotypes.Trees;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 
 namespace AIsra.Web.Services.Modeling;
 
 public interface IModelAnalyzer
 {
-    double EvaluateQuality(SymbolicExpressionTree model, double[][] data);
+    double EvaluateQuality(ExpressionTree model, double[][] data);
 
     /// <summary>
     /// Evaluates the model quality over time using a sliding window.
     /// </summary>
-    IReadOnlyList<double> EvaluateQualityOverTime(SymbolicExpressionTree model, double[][] data, int windowSize);
+    IReadOnlyList<double> EvaluateQualityOverTime(ExpressionTree model, double[][] data, int windowSize);
 
     void CalculatePermutationFeatureImportances(
         Span<double> featureImportances,
-        SymbolicExpressionTree model,
+        ExpressionTree model,
         double[][] data,
         int numPermutations = 5
     );

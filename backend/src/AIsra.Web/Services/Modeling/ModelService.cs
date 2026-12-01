@@ -1,7 +1,6 @@
 using AIsra.Web.Services.Persistence;
 using AIsra.Web.Services.Reset;
-using HEAL.HeuristicLib.Genotypes.Trees;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Formatter;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 
 namespace AIsra.Web.Services.Modeling;
 
@@ -9,18 +8,16 @@ public sealed class ModelService(IModelStorage modelStorage) : IModelService, IR
 {
     private const int DefaultActiveModelId = 1;
 
-    private static readonly InfixExpressionParser Parser = new();
-
     private int activeModelId = DefaultActiveModelId;
 
     public int ActiveModelId => activeModelId;
 
     public event Action<int>? ActiveModelChanged;
 
-    public async Task<SymbolicExpressionTree?> GetBaseModelAsync(CancellationToken ct)
+    public async Task<ExpressionTree?> GetBaseModelAsync(CancellationToken ct)
     {
         var modelString = await modelStorage.GetBaseModelAsync();
-        return modelString == null ? null : Parser.Parse(modelString);
+        return modelString == null ? null : InfixExpressionParser.Parse(modelString);
     }
 
     public void SetActiveModel(int modelId)
@@ -29,7 +26,7 @@ public sealed class ModelService(IModelStorage modelStorage) : IModelService, IR
         ActiveModelChanged?.Invoke(modelId);
     }
 
-    public async Task<SymbolicExpressionTree?> GetCombinedModelAsync(int? modelId, CancellationToken ct)
+    public async Task<ExpressionTree?> GetCombinedModelAsync(int? modelId, CancellationToken ct)
     {
         var idToUse = modelId ?? activeModelId;
 
@@ -46,7 +43,7 @@ public sealed class ModelService(IModelStorage modelStorage) : IModelService, IR
             return null;
         }
 
-        return Parser.Parse($"({baseString}) + ({residualString})");
+        return InfixExpressionParser.Parse($"({baseString}) + ({residualString})");
     }
 
     public Task ResetAsync(CancellationToken ct)
@@ -56,11 +53,11 @@ public sealed class ModelService(IModelStorage modelStorage) : IModelService, IR
         return Task.CompletedTask;
     }
 
-    public async Task<SymbolicExpressionTree> GetResidualModelAsync(int? modelId, CancellationToken ct)
+    public async Task<ExpressionTree> GetResidualModelAsync(int? modelId, CancellationToken ct)
     {
         var idToUse = modelId ?? activeModelId;
         var residualString = await modelStorage.GetResidualModelAsync(idToUse);
 
-        return Parser.Parse(residualString ?? "0");
+        return InfixExpressionParser.Parse(residualString ?? "0");
     }
 }

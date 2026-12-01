@@ -1,7 +1,6 @@
-﻿using System.Globalization;
-using Grpc.Core;
+﻿using Grpc.Core;
 using AIsra.HeuristicLibWeb.Grpc.Proto;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Formatter;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 using AIsra.Common.Random;
 using AIsra.Common.Threading;
 using AIsra.HeuristicLibAdapter.Lib.Runners;
@@ -36,10 +35,7 @@ public sealed class HeuristicService(IRng rng, ICancellationTokenProvider ctp) :
         {
             return new GrpcSymbolicRegressionSolution
             {
-                Expression = InfixExpressionFormatter.Format(
-                    await SymRegRunner.RunAsync(request.ToDto(), rng.Next(), ctp.Token),
-                    NumberFormatInfo.InvariantInfo
-                ),
+                Expression = (await SymRegRunner.RunAsync(request.ToDto(), rng.Next(), ctp.Token)).ToInfixString(),
             };
         }
         catch (Exception ex)

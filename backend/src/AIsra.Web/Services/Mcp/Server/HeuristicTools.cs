@@ -1,14 +1,11 @@
 ﻿using System.ComponentModel;
-using System.Globalization;
 using System.Text.Json;
 using AIsra.Web.Dtos;
 using AIsra.Web.Services.Chat;
 using AIsra.Web.Services.Modeling;
 using AIsra.Web.Services.Persistence;
-using HEAL.HeuristicLib.Problems.DataAnalysis;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Formatter;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Regression;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Symbolic;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
+using HEAL.HeuristicLib.MachineLearning;
 using AIsra.HeuristicLibAdapter;
 using AIsra.Common.Dtos;
 using JetBrains.Annotations;
@@ -30,8 +27,6 @@ public sealed partial class HeuristicTools(
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) {
         WriteIndented = true,
     };
-
-    private static readonly SymbolicDataAnalysisExpressionTreeInterpreter Interpreter = new();
 
     [UsedImplicitly]
     [McpServerTool]
@@ -66,9 +61,7 @@ public sealed partial class HeuristicTools(
         var baseModel = await modelService.GetBaseModelAsync(ct);
 
         if (baseModel is not null) {
-            var baseModelEvaluator = new SymbolicRegressionModel(baseModel, Interpreter);
-            var dataset = Dataset.FromRowData(variableNames, datasetRows);
-            var basePredictions = baseModelEvaluator.Predict(dataset, Enumerable.Range(0, dataset.Rows)).ToArray();
+            var basePredictions = baseModel.ToRegressor().Predict(ModelInputs.FromRows(datasetRows)).Values.Span;
 
             for (var i = 0; i < datasetRows.Length; i++) {
                 var trueY = datasetRows[i][^1];
@@ -217,7 +210,7 @@ public sealed partial class HeuristicTools(
             return TextResult("No base model has been trained yet.");
         }
 
-        return TextResult(InfixExpressionFormatter.Format(baseModel, NumberFormatInfo.InvariantInfo));
+        return TextResult(baseModel.ToInfixString());
     });
 
     [UsedImplicitly]
@@ -231,7 +224,7 @@ public sealed partial class HeuristicTools(
         responseStream.Broadcast(EventType.Tool, "Retrieving residual model");
 
         var residualModel = await modelService.GetResidualModelAsync(modelId, ct);
-        return TextResult(InfixExpressionFormatter.Format(residualModel, NumberFormatInfo.InvariantInfo));
+        return TextResult(residualModel.ToInfixString());
     });
 
     [UsedImplicitly]
@@ -251,7 +244,7 @@ public sealed partial class HeuristicTools(
         }
 
         return TextResult(
-            InfixExpressionFormatter.Format(combinedModel, NumberFormatInfo.InvariantInfo)
+            combinedModel.ToInfixString()
         );
     });
 

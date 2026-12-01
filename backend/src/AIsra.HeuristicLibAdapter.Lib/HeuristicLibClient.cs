@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Formatter;
+﻿using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 using AIsra.Common.Dtos;
 using AIsra.Common.Random;
 using AIsra.HeuristicLibAdapter.Lib.Runners;
@@ -12,7 +11,7 @@ public sealed class HeuristicLibClient(IRng rng) : IHeuristicLibClient
         => BenchmarkRunner.RunAsync(dto, rng.Next(), ct);
 
     public async Task<string> RunSymRegAsync(SymbolicRegressionRequestDto dto, CancellationToken ct)
-        => InfixExpressionFormatter.Format(await SymRegRunner.RunAsync(dto, rng.Next(), ct), NumberFormatInfo.InvariantInfo);
+        => (await SymRegRunner.RunAsync(dto, rng.Next(), ct)).ToInfixString();
 
     public void Dispose()
     {

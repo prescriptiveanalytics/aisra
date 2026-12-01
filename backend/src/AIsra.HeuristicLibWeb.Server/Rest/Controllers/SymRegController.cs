@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Net;
-using HEAL.HeuristicLib.Genotypes.Trees;
-using HEAL.HeuristicLib.Problems.DataAnalysis.Formatter;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 using AIsra.Common.Dtos;
 using AIsra.Common.Enums;
 using AIsra.Common.Random;
@@ -16,7 +14,7 @@ namespace AIsra.HeuristicLibWeb.Server.Rest.Controllers;
 [Route("symreg")]
 public sealed class SymRegController(SolutionStorage storage, IRng rng) : ControllerBase
 {
-    private readonly TypedSolutionStorage<SymbolicExpressionTree> storage = storage.ToTyped<SymbolicExpressionTree>();
+    private readonly TypedSolutionStorage<ExpressionTree> storage = storage.ToTyped<ExpressionTree>();
 
     /// <summary>
     /// Starts a new symbolic regression problem based on the provided parameters.
@@ -92,7 +90,7 @@ public sealed class SymRegController(SolutionStorage storage, IRng rng) : Contro
 
         return status switch
         {
-            TrainingStatus.Successful => Ok(InfixExpressionFormatter.Format(solution, NumberFormatInfo.InvariantInfo)),
+            TrainingStatus.Successful => Ok(solution.ToInfixString()),
             TrainingStatus.Running => BadRequest("Algorithm is still running."),
             _ => StatusCode((int)HttpStatusCode.InternalServerError, "Algorithm failed."),
         };

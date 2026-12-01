@@ -1,7 +1,6 @@
-﻿using HEAL.HeuristicLib.Genotypes.Vectors;
-using HEAL.HeuristicLib.Optimization;
+﻿using HEAL.HeuristicLib.Encodings.RealVectors;
+using HEAL.HeuristicLib.Objectives;
 using HEAL.HeuristicLib.Problems.TestFunctions;
-using HEAL.HeuristicLib.Problems.TestFunctions.SingleObjectives;
 using AIsra.Common.Enums;
 
 namespace AIsra.HeuristicLibAdapter.Lib.Heuristic;

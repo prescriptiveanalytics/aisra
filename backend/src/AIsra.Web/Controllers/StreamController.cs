@@ -6,7 +6,7 @@ using AIsra.Web.Services.Chat;
 using AIsra.Web.Services.Data;
 using AIsra.Web.Services.Modeling;
 using AIsra.Web.Services.Persistence;
-using HEAL.HeuristicLib.Genotypes.Trees;
+using HEAL.HeuristicLib.Encodings.SymbolicExpressions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AIsra.Web.Controllers;
@@ -155,7 +155,7 @@ public sealed class StreamController(
             eventChannel.Writer.TryWrite(e);
         }
 
-        ModelMetricsDto ComputeModelMetrics(double[][] data, SymbolicExpressionTree combinedModel)
+        ModelMetricsDto ComputeModelMetrics(double[][] data, ExpressionTree combinedModel)
         {
             Span<double> featureImportanceValues = stackalloc double[data[0].Length - 1];
             modelAnalyzer.CalculatePermutationFeatureImportances(featureImportanceValues, combinedModel, data);
