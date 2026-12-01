@@ -43,7 +43,7 @@ public sealed class ModelAnalyzer(IRng rng) : IModelAnalyzer
             var windowPredictions = predictions[windowStart..(windowStart + windowLen)];
             var windowTrueValues = trueValues[windowStart..(windowStart + windowLen)];
 
-            var quality = Evaluator.Evaluate(windowPredictions, windowTrueValues);
+            var quality = FiniteEvaluator.Evaluate(windowPredictions, windowTrueValues);
             qualityOverTime.Add(quality);
         }
 

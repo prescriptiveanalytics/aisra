@@ -36,7 +36,7 @@ public sealed partial class HeuristicTools(
         "Returns the generated expression and the ID of the stored model."
     )]
     public Task<CallToolResult> TrainResidualModel(
-        [Description("The start time (inclusive) for the data to use for training")]
+        [Description("The start time (inclusive) for the data to use for training, in ISO 8601 format (e.g. 2026-12-01T13:00:00Z)")]
         DateTimeOffset startTimeIncl,
         int populationSize,
         int maxIterations,
@@ -115,7 +115,7 @@ public sealed partial class HeuristicTools(
          "Returns the generated expression."
      )]
     public Task<CallToolResult> TrainBaseModelAsync(
-        [Description("The start time (inclusive) for the data to use for training, or null to use all available data")]
+        [Description("The start time (inclusive) for the data to use for training in ISO 8601 format (e.g. 2026-12-01T13:00:00Z), or null to use all available data")]
         DateTimeOffset? startTimeIncl = null,
         CancellationToken ct = default
     ) => DoAsync(async () => {
@@ -164,7 +164,7 @@ public sealed partial class HeuristicTools(
     [McpServerTool]
     [Description("Gets the quality of a model over time.")]
     public Task<CallToolResult> GetModelQualityOverTime(
-        [Description("The start time (inclusive) for the data to evaluate the model on")]
+        [Description("The start time (inclusive) for the data to evaluate the model on, in ISO 8601 format (e.g. 2026-12-01T13:00:00Z)")]
         DateTimeOffset startTimeIncl,
         [Description("The number of data points to include in each quality data point")]
         int windowSize,
@@ -292,7 +292,7 @@ public sealed partial class HeuristicTools(
      "Returns the generated network and the models behind it as expressions."
     )]
     public Task<CallToolResult> TrainVINAsync(
-        [Description("The start time (inclusive) for the data to use for training, or null to use all available data")]
+        [Description("The start time (inclusive) for the data to use for training in ISO 8601 format (e.g. 2026-12-01T13:00:00Z), or null to use all available data")]
         DateTimeOffset? startTimeIncl = null,
         CancellationToken ct = default
     ) => DoAsync(async () => {
